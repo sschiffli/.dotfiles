@@ -321,7 +321,13 @@ if [[ ! -z $session_cmd ]]; then
 elif [[ ! -z $user_selected ]]; then
     selected="$user_selected"
 else
-    selected=$(find_dirs | fzf)
+    # Rank sessions and directories separately so active sessions always stay
+    # on top while searching; --no-sort keeps fzf from re-mixing them.
+    candidates=$(mktemp)
+    trap 'rm -f "$candidates"' EXIT
+    find_dirs > "$candidates"
+    rank="{ grep '^\[TMUX\] ' '$candidates' | fzf --filter={q}; grep -v '^\[TMUX\] ' '$candidates' | fzf --filter={q}; } || true"
+    selected=$(fzf --no-sort --bind "start:reload:$rank" --bind "change:reload:$rank" < /dev/null)
 fi
 
 if [[ -z $selected ]]; then
