@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Preserve each tmux session's start directory (@start_dir) across tmux-resurrect
+# restores. resurrect rebuilds sessions with the first pane's saved cwd, which
+# loses the directory the session was originally created in.
+#   save    - record @start_dir (falling back to session_path) per session
+#   restore - reapply recorded @start_dir to sessions that exist again
+MAP="${XDG_DATA_HOME:-$HOME/.local/share}/tmux/start-dirs.tsv"
+mkdir -p "$(dirname "$MAP")"
+
+case "$1" in
+save)
+    tmp=$(mktemp)
+    tmux list-sessions -F '#{session_name}	#{?@start_dir,#{@start_dir},#{session_path}}' > "$tmp"
+    mv "$tmp" "$MAP"
+    ;;
+restore)
+    [[ -f $MAP ]] || exit 0
+    while IFS=$'\t' read -r name dir; do
+        [[ -n $name && -d $dir ]] && tmux has-session -t "=$name" 2>/dev/null &&
+            tmux set-option -t "=$name:" @start_dir "$dir"
+    done < "$MAP"
+    ;;
+*)
+    echo "usage: tmux-startdir save|restore" >&2
+    exit 1
+    ;;
+esac

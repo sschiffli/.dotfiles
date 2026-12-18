@@ -346,11 +346,13 @@ fi
 
 if ! is_tmux_running; then
     tmux new-session -ds "$selected_name" -c "$selected"
+    tmux set-option -t "=$selected_name:" @start_dir "$selected"
     hydrate "$selected_name" "$selected"
 fi
 
 if ! has_session "$selected_name"; then
     tmux new-session -ds "$selected_name" -c "$selected"
+    tmux set-option -t "=$selected_name:" @start_dir "$selected"
     hydrate "$selected_name" "$selected"
 fi
 
